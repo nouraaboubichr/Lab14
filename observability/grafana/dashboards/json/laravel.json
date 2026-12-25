@@ -1,0 +1,62 @@
+{
+ "uid": "laravel",
+ "title": "Laravel Backend",
+ "schemaVersion": 38,
+ "time": {
+  "from": "now-30m",
+  "to": "now"
+ },
+ "refresh": "10s",
+ "panels": [
+  {
+   "id": 1,
+   "title": "Temps HTTP moyen",
+   "type": "timeseries",
+   "datasource": {
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 0,
+    "w": 12,
+    "h": 8
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s"
+    }
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "rate(http_request_duration_seconds_sum{job=\"laravel-app\"}[5m]) / rate(http_request_duration_seconds_count{job=\"laravel-app\"}[5m])"
+    }
+   ]
+  },
+  {
+   "id": 2,
+   "title": "Temps SQL moyen",
+   "type": "timeseries",
+   "datasource": {
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 0,
+    "w": 12,
+    "h": 8
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s"
+    }
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "rate(db_query_duration_seconds_sum[5m]) / rate(db_query_duration_seconds_count[5m])"
+    }
+   ]
+  }
+ ]
+}

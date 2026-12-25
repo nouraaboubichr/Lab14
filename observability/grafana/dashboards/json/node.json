@@ -1,0 +1,62 @@
+{
+ "uid": "node",
+ "title": "Node.js Backend",
+ "schemaVersion": 38,
+ "time": {
+  "from": "now-30m",
+  "to": "now"
+ },
+ "refresh": "10s",
+ "panels": [
+  {
+   "id": 1,
+   "title": "Requêtes par statut",
+   "type": "timeseries",
+   "datasource": {
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 0,
+    "w": 12,
+    "h": 8
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "reqps"
+    }
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "sum by (status) (rate(nodejs_http_requests_total[1m]))"
+    }
+   ]
+  },
+  {
+   "id": 2,
+   "title": "Retard de l’event loop",
+   "type": "timeseries",
+   "datasource": {
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 0,
+    "w": 12,
+    "h": 8
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s"
+    }
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "nodejs_eventloop_lag_seconds"
+    }
+   ]
+  }
+ ]
+}

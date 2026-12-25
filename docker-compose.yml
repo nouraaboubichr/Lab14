@@ -1,0 +1,51 @@
+x-db: &db
+  mysql: { condition: service_healthy }
+services:
+  mysql:
+    image: mysql:8.0
+    environment: { MYSQL_ROOT_PASSWORD: secret }
+    volumes: ['./init.sql:/docker-entrypoint-initdb.d/init.sql:ro']
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-psecret"]
+      interval: 5s
+      retries: 30
+  spring-backend:
+    container_name: spring-backend
+    build: ./spring-api
+    environment: { SPRING_DATASOURCE_URL: 'jdbc:mysql://mysql:3306/products_spring', SPRING_DATASOURCE_PASSWORD: secret, JAVA_TOOL_OPTIONS: '-javaagent:/otel.jar', OTEL_SERVICE_NAME: spring-backend, OTEL_EXPORTER_OTLP_ENDPOINT: 'http://tempo:4318', OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf, OTEL_METRICS_EXPORTER: none, OTEL_LOGS_EXPORTER: none }
+    ports: ['8081:8080']
+    depends_on: *db
+  nodejs-backend:
+    container_name: nodejs-backend
+    build: ./express-api
+    environment: { NODE_ENV: production, DB_HOST: mysql, DB_USER: root, DB_PASSWORD: secret, DB_NAME: products_express, NODE_OPTIONS: '--require @opentelemetry/auto-instrumentations-node/register', OTEL_SERVICE_NAME: nodejs-backend, OTEL_EXPORTER_OTLP_ENDPOINT: 'http://tempo:4318', OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf, OTEL_METRICS_EXPORTER: none, OTEL_LOGS_EXPORTER: none }
+    ports: ['8082:3000']
+    depends_on: *db
+  laravel-backend:
+    container_name: laravel-backend
+    build: ./laravel-api
+    environment: { APP_KEY: 'base64:fN1Y0IgJlpJ5XYNhdF4oBQZECKHCQUOGaX74Hee2LdM=', DB_HOST: mysql, DB_DATABASE: products_laravel, DB_USERNAME: root, DB_PASSWORD: secret }
+    command: sh -c "php artisan migrate --force && chown -R www-data:www-data storage && apache2-foreground"
+    ports: ['8083:80']
+    depends_on: *db
+  prometheus:
+    image: prom/prometheus:v2.45.0
+    ports: ['9090:9090']
+    volumes: ['./observability/prometheus:/etc/prometheus:ro']
+  loki:
+    image: grafana/loki:2.8.4
+    command: -config.file=/etc/loki/local-config.yaml
+    ports: ['3100:3100']
+  alloy:
+    image: grafana/alloy:v1.5.1
+    command: run /etc/alloy/config.alloy
+    volumes: ['./observability/config.alloy:/etc/alloy/config.alloy:ro', '/var/run/docker.sock:/var/run/docker.sock:ro']
+  tempo:
+    image: grafana/tempo:2.2.0
+    command: -config.file=/etc/tempo.yaml
+    volumes: ['./observability/tempo.yaml:/etc/tempo.yaml:ro']
+  grafana:
+    image: grafana/grafana:10.1.0
+    ports: ['3000:3000']
+    environment: { GF_SECURITY_ADMIN_PASSWORD: admin }
+    volumes: ['./observability/grafana:/etc/grafana/provisioning:ro']

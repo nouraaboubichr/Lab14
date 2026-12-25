@@ -1,0 +1,19 @@
+name: CD Demo
+on:
+  workflow_run:
+    workflows: ["Docker Build"]
+    types: [completed]
+    branches: [main]
+permissions: {}
+jobs:
+  deploy:
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Déploiement (à remplacer par Fly.io, Render ou SSH)
+        run: echo "Deploying to demo environment..."
+      - name: Test de fumée
+        if: ${{ vars.DEMO_URL != '' }}
+        env:
+          DEMO_URL: ${{ vars.DEMO_URL }}
+        run: curl -f --retry 10 --retry-delay 6 --retry-all-errors "$DEMO_URL/api/health"

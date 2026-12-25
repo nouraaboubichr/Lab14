@@ -1,0 +1,22 @@
+openapi: 3.0.0
+info: { title: Product API – Express, version: '1.0' }
+paths:
+  /api/products:
+    get:
+      summary: Liste des produits
+      responses: { '200': { description: Liste, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Product' } } } } } }
+    post:
+      summary: Créer un produit
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ProductInput' } } } }
+      responses:
+        '201': { description: Produit créé, content: { application/json: { schema: { $ref: '#/components/schemas/Product' } } } }
+        '400': { description: Requête invalide }
+  /api/products/{id}:
+    get:
+      summary: Détail d'un produit
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses: { '200': { description: Produit trouvé }, '404': { description: Introuvable } }
+components:
+  schemas:
+    Product: { type: object, properties: { id: { type: integer }, name: { type: string }, price: { type: number } } }
+    ProductInput: { type: object, required: [name, price], properties: { name: { type: string }, price: { type: number, minimum: 0 } } }

@@ -1,0 +1,38 @@
+name: Docker Build
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  spring:
+    uses: ./.github/workflows/spring-ci.yml
+  express:
+    uses: ./.github/workflows/express-ci.yml
+  laravel:
+    uses: ./.github/workflows/laravel-ci.yml
+  publish:
+    needs: [spring, express, laravel]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        api: [spring-api, express-api, laravel-api]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Nom du propriétaire en minuscules (exigé par GHCR)
+        run: echo "OWNER=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_ENV"
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v5
+        with:
+          context: ./${{ matrix.api }}
+          push: true
+          tags: |
+            ghcr.io/${{ env.OWNER }}/${{ matrix.api }}:latest
+            ghcr.io/${{ env.OWNER }}/${{ matrix.api }}:${{ github.sha }}
